@@ -1,0 +1,50 @@
+﻿version: "1.0"
+
+policies:
+  - operation: analysis
+    rules:
+      EMAIL: pseudonymize
+      PHONE: pseudonymize
+      SSN: redact
+      CREDIT_CARD: redact
+      AADHAAR: redact
+      PAN: redact
+      IP_ADDRESS: pseudonymize
+      PERSON: pseudonymize
+      ORG: allow
+      GPE: allow
+      LOC: allow
+      URL: allow
+
+  - operation: export
+    rules:
+      EMAIL: redact
+      PHONE: redact
+      SSN: block
+      CREDIT_CARD: block
+      AADHAAR: block
+      PAN: block
+      IP_ADDRESS: redact
+      PERSON: redact
+      ORG: pseudonymize
+      GPE: allow
+      LOC: allow
+      URL: redact
+
+  - operation: storage
+    rules:
+      EMAIL: pseudonymize
+      PHONE: pseudonymize
+      SSN: block
+      CREDIT_CARD: block
+      AADHAAR: block
+      PAN: block
+      IP_ADDRESS: pseudonymize
+      PERSON: pseudonymize
+      ORG: allow
+      GPE: allow
+      LOC: allow
+      URL: allow
+
+defaults:
+  fallback_action: redact
