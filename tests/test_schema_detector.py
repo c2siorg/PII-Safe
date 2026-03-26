@@ -47,13 +47,7 @@ class TestNestedJSON:
     """Nested objects and arrays."""
 
     def test_detects_pii_in_nested_object(self, detector: SchemaDetector):
-        data = {
-            "customer": {
-                "contact": {
-                    "email": "jane@example.com"
-                }
-            }
-        }
+        data = {"customer": {"contact": {"email": "jane@example.com"}}}
         result = detector.detect(data)
         field = result.get_field("customer.contact.email")
         assert field is not None

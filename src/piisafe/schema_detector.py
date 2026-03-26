@@ -91,9 +91,7 @@ class SchemaDetector:
             elif isinstance(item, list):
                 self._traverse_list(item, path, fields, language)
 
-    def _scan_field(
-        self, path: str, field_name: str, value: str, language: str
-    ) -> FieldDetection:
+    def _scan_field(self, path: str, field_name: str, value: str, language: str) -> FieldDetection:
         """Scan a single string value for PII with context boosting."""
         results = self._analyzer.analyze(
             text=value,
