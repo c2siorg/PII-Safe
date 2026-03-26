@@ -1,58 +1,59 @@
-"""Field-name context map for confidence boosting / suppression.
+"""Field-name context analysis for confidence boosting.
 
-When a field name like ``email`` contains PII of type ``EMAIL_ADDRESS``, we
-boost confidence because the field semantics *confirm* the detection.  When the
-field is ``email`` but the detected entity is ``PERSON`` (e.g. the name
-portion of an address), we *suppress* confidence because the match is likely
-incidental.
+Maps field-name patterns to expected PII entity types. When a field name
+semantically matches a detected entity type, confidence is boosted. When
+there's a mismatch (e.g., a 'company_name' field containing what looks
+like a person name), confidence is suppressed.
 """
 
 from __future__ import annotations
 
 import re
 
-# ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
-
-CONTEXT_BOOST: float = 0.15
-"""Added to confidence when field name semantically matches the entity type."""
-
-CONTEXT_SUPPRESS: float = -0.1
-"""Added to confidence when field name contradicts the entity type."""
-
-# ---------------------------------------------------------------------------
-# Field-name -> expected entity type mapping
-# ---------------------------------------------------------------------------
-# Keys are compiled regexes (case-insensitive) that match common field names.
-# Values are the PII entity types those fields are *expected* to contain.
-
-FIELD_CONTEXT_MAP: dict[re.Pattern[str], str] = {
-    re.compile(r"e[-_]?mail", re.IGNORECASE): "EMAIL_ADDRESS",
-    re.compile(r"phone|tel(ephone)?|mobile|cell", re.IGNORECASE): "PHONE_NUMBER",
-    re.compile(r"(full[-_]?)?name|first[-_]?name|last[-_]?name|sur[-_]?name", re.IGNORECASE): "PERSON",
-    re.compile(r"addr(ess)?|street|city|zip|postal", re.IGNORECASE): "LOCATION",
-    re.compile(r"ssn|social[-_]?sec", re.IGNORECASE): "US_SSN",
-    re.compile(r"ip[-_]?addr(ess)?", re.IGNORECASE): "IP_ADDRESS",
-    re.compile(r"credit[-_]?card|cc[-_]?num", re.IGNORECASE): "CREDIT_CARD",
-    re.compile(r"date[-_]?of[-_]?birth|dob|birth[-_]?date", re.IGNORECASE): "DATE_OF_BIRTH",
-    re.compile(r"passport", re.IGNORECASE): "PASSPORT",
+# Maps regex patterns (matched against field names) to expected entity types.
+# Used to boost confidence when field semantics align with detected PII.
+FIELD_CONTEXT_MAP: dict[str, list[str]] = {
+    r"e[-_]?mail": ["EMAIL_ADDRESS"],
+    r"phone|tel|mobile|fax": ["PHONE_NUMBER"],
+    r"(ip[-_]?addr|ip$|remote[-_]?ip|client[-_]?ip)": ["IP_ADDRESS"],
+    r"(ssn|social[-_]?sec)": ["US_SSN"],
+    r"(credit[-_]?card|card[-_]?num|cc[-_]?num)": ["CREDIT_CARD"],
+    r"(name$|first[-_]?name|last[-_]?name|full[-_]?name|author|owner)": ["PERSON"],
+    r"(address|street|city|zip|postal)": ["LOCATION"],
+    r"(url|website|homepage|link)": ["URL"],
+    r"(domain|host)": ["DOMAIN_NAME"],
 }
+
+# Boost applied when field name matches detected entity type
+CONTEXT_BOOST: float = 0.15
+
+# Suppression applied when field name suggests a DIFFERENT entity type
+# than what was detected (reduces false positives)
+CONTEXT_SUPPRESS: float = -0.1
 
 
 def compute_context_boost(field_name: str, entity_type: str) -> float:
-    """Return a confidence adjustment based on field-name / entity-type alignment.
+    """Compute confidence adjustment based on field-name/entity-type alignment.
 
-    Returns
-    -------
-    float
-        * ``CONTEXT_BOOST``    (+0.15) when the field name matches the entity type.
-        * ``CONTEXT_SUPPRESS`` (-0.10) when the field name matches a *different* type.
-        * ``0.0``              when the field name is not in the context map.
+    Returns:
+        Positive float (boost) if field name matches entity type.
+        Negative float (suppress) if field name expects a different entity type.
+        Zero if field name has no known PII association.
     """
-    for pattern, expected_type in FIELD_CONTEXT_MAP.items():
-        if pattern.search(field_name):
-            if entity_type == expected_type:
-                return CONTEXT_BOOST
-            return CONTEXT_SUPPRESS
-    return 0.0
+    field_lower = field_name.lower().rsplit(".", 1)[-1]  # Use leaf name only
+
+    matched_types: list[str] = []
+    for pattern, types in FIELD_CONTEXT_MAP.items():
+        if re.search(pattern, field_lower):
+            matched_types.extend(types)
+
+    if not matched_types:
+        # Field name has no known PII association — no adjustment
+        return 0.0
+
+    if entity_type in matched_types:
+        # Field name matches detected entity — boost confidence
+        return CONTEXT_BOOST
+
+    # Field name expects a different entity type — suppress
+    return CONTEXT_SUPPRESS
