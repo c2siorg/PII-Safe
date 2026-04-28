@@ -76,8 +76,50 @@ graph LR
 
 ## Quick Start (5 minutes)
 
+### Fastest Way: Interactive Demo
+
 ```bash
-# 1. Clone and setup
+# 1. Setup (2 min)
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt && pip install -e .
+
+# 2. Run interactive demo (3 min)
+python examples/interactive_demo.py
+
+# 3. Type text with PII and see it get sanitized:
+```
+
+**Example session:**
+```
+📝 [analysis] Enter text or command: My email is alice@example.com
+
+Transformations:
+  • EMAIL → PSEUDONYMIZE at text
+
+┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┓
+┃ Original             ┃ Sanitized    ┃
+┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━┩
+│ My email is alice... │ My email ... │
+└──────────────────────┴──────────────┘
+
+Privacy Score: 0.14 (0=safe, 1=risky)
+
+# Switch contexts:
+📝 [analysis] Enter text or command: export
+✓ Switched to export context
+
+# Try same text - see it get blocked:
+📝 [export] Enter text or command: My email is alice@example.com
+⛔ BLOCKED
+This operation is blocked by policy.
+```
+
+---
+
+### Traditional Testing (Full validation)
+
+```bash
 git clone https://github.com/c2siorg/PII-Safe.git
 cd PII-Safe
 python -m venv .venv

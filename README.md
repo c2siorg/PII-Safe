@@ -40,39 +40,55 @@ pip install -r requirements-dev.txt
 pip install -e .
 ```
 
-Optional AI engine support:
+### 2. Interactive Demo (Easiest Way to Test!)
 
 ```bash
-pip install -e ".[ai]"
+python examples/interactive_demo.py
 ```
 
-Optional agent-runnable support:
+**Then type in text with PII:**
+```
+📝 [analysis] Enter text or command: My email is alice@example.com, SSN: 123-45-6789
 
-```bash
-pip install -e ".[agents]"
-python examples/langchain_runnable_demo.py
+Transformations:
+  • EMAIL → PSEUDONYMIZE at text
+  • SSN → REDACT at text
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Original                           ┃ Sanitized              ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━┩
+│ My email is alice@example.com ...  │ My email is EMAIL_01 ... │
+└────────────────────────────────────┴───────────────────────┘
+
+Privacy Score: 0.34 (0=safe, 1=risky)
 ```
 
-### 2. Run API
+**Commands in interactive mode:**
+- `analysis` / `storage` / `export` - Switch context
+- `context` - Show policy differences
+- `help` - Show all commands
+- `quit` - Exit
+
+### 3. Run API
 
 ```bash
 export PYTHONPATH=src
-uvicorn pii_safe.main:app --reload --port 8000
+python -m uvicorn src.pii_safe.api.main:app --reload --port 8000
 ```
 
-### 3. Test sanitize endpoint
+### 4. Test sanitize endpoint
 
 ```bash
 curl -X POST http://localhost:8000/sanitize \
 	-H "Content-Type: application/json" \
 	-d '{
 		"content": {"email": "alice@example.com", "ip": "198.51.100.17"},
-		"operation": "analysis",
+		"operation_context": "analysis",
 		"incident_id": "inc-42"
 	}'
 ```
 
-### 4. Use MCP bridge
+### 5. Use MCP bridge
 
 ```bash
 curl http://localhost:8000/mcp/capabilities
@@ -80,6 +96,21 @@ curl http://localhost:8000/mcp/capabilities
 curl -X POST http://localhost:8000/mcp/tools/sanitize_pii \
 	-H "Content-Type: application/json" \
 	-d '{"content":"User bob@example.com from 203.0.113.9","operation":"analysis","incident_id":"inc-42"}'
+```
+
+### 6. Optional Integrations
+
+**LangChain/Agent support:**
+```bash
+pip install -e ".[agents]"
+python examples/langchain_runnable_demo.py
+```
+
+**Advanced NLP detection (Presidio):**
+```bash
+pip install presidio-analyzer presidio-anonymizer
+export PII_SAFE_USE_PRESIDIO=1
+python examples/interactive_demo.py
 ```
 
 ## Testing
