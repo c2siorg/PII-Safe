@@ -1,0 +1,12 @@
+{
+  "metadata": {
+    "tenant_id": "TENANT-ABC",
+    "case": "P1"
+  },
+  "payload": {
+    "requestor": "Alice Johnson",
+    "email": "alice@example.com",
+    "source_ip": "198.51.100.17",
+    "notes": "Please call +1 415-555-0142"
+  }
+}

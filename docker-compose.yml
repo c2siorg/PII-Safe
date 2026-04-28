@@ -1,0 +1,23 @@
+version: "3.9"
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - PII_SAFE_DB_PATH=/data/pii_safe.db
+      - PII_SAFE_REID_API_KEY=change-me
+      - PII_SAFE_REDIS_URL=redis://redis:6379/0
+      - PYTHONPATH=/app/src
+    volumes:
+      - pii_data:/data
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  pii_data:
