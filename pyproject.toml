@@ -26,6 +26,9 @@ ai = [
   "spacy>=3.7.5",
   "presidio-analyzer>=2.2.354",
 ]
+agents = [
+  "langchain-core>=0.2.40",
+]
 dev = [
   "pytest>=8.2.0",
   "httpx>=0.27.0",

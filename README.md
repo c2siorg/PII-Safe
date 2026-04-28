@@ -46,6 +46,13 @@ Optional AI engine support:
 pip install -e ".[ai]"
 ```
 
+Optional agent-runnable support:
+
+```bash
+pip install -e ".[agents]"
+python examples/langchain_runnable_demo.py
+```
+
 ### 2. Run API
 
 ```bash
