@@ -2,6 +2,73 @@
 
 This guide provides step-by-step instructions to validate PII-Safe after cloning the repository.
 
+## Architecture Overview
+
+```mermaid
+graph TB
+    subgraph "Input Layer"
+        TEXT["Free Text<br/>alice@example.com"]
+        JSON["Nested JSON<br/>{email, ip, ssn}"]
+        BATCH["Batch Files<br/>JSONL, CSV"]
+    end
+
+    subgraph "Detection Pipeline"
+        REGEX["Regex Detector<br/>(default)<br/>EMAIL, IP, PHONE<br/>SSN, CREDIT_CARD"]
+        PRESIDIO["Presidio Detector<br/>(optional)<br/>20+ entity types<br/>Uses NLP"]
+        SCHEMA["Schema Detector<br/>Recursive traversal<br/>Field path tracking"]
+    end
+
+    subgraph "Policy Engine"
+        CONTEXTS["Context Routing<br/>analysis<br/>storage<br/>export"]
+        RULES["Policy Rules<br/>YAML-driven<br/>allow/redact/<br/>pseudonymize/block"]
+    end
+
+    subgraph "Output"
+        API["FastAPI REST<br/>6 endpoints"]
+        MCP["MCP Bridge<br/>Agent framework"]
+        CLI["CLI Tool<br/>Batch processing"]
+    end
+
+    TEXT --> SCHEMA
+    JSON --> SCHEMA
+    BATCH --> SCHEMA
+    SCHEMA --> REGEX
+    REGEX --> PRESIDIO
+    PRESIDIO --> CONTEXTS
+    CONTEXTS --> RULES
+    RULES --> API
+    RULES --> MCP
+    RULES --> CLI
+```
+
+## Testing Workflow
+
+```mermaid
+graph LR
+    CLONE["Clone Repo"]
+    VENV["Setup venv<br/>Install deps"]
+    PYTEST["pytest -q<br/>8 tests"]
+    API["Start API<br/>uvicorn"]
+    HEALTH["curl /health"]
+    SANITIZE["curl /sanitize"]
+    AUDIT["curl /audit"]
+    CLI["pii-safe sanitize"]
+    DOCKER["docker compose up"]
+    SUCCESS["✅ All Pass"]
+
+    CLONE -->|2 min| VENV
+    VENV -->|1 min| PYTEST
+    PYTEST -->|8 passed| API
+    API -->|running| HEALTH
+    HEALTH -->|200 OK| SANITIZE
+    SANITIZE -->|tokens| AUDIT
+    AUDIT -->|record| CLI
+    CLI -->|OK| DOCKER
+    DOCKER -->|up| SUCCESS
+
+    style SUCCESS fill:#c8e6c9
+```
+
 ## Prerequisites
 
 - Python 3.10+
@@ -135,6 +202,36 @@ curl -X POST http://localhost:8000/mcp/tools/sanitize_pii \
 ### Phase 4: Policy Context Testing
 
 Test that policies behave differently across contexts:
+
+**Policy Decision Flow:**
+
+```mermaid
+graph TD
+    INPUT["PII Detection<br/>EMAIL: alice@example.com<br/>SSN: 123-45-6789<br/>IP: 10.0.0.1"]
+    
+    ANALYSIS["<b>ANALYSIS</b><br/>→ Pseudonymize EMAIL<br/>→ Redact SSN<br/>→ Pseudonymize IP<br/>Result: Allow ✅"]
+    
+    STORAGE["<b>STORAGE</b><br/>→ Block based on risk<br/>Result: Blocked ❌"]
+    
+    EXPORT["<b>EXPORT</b><br/>→ High-friction<br/>→ Block all sensitive<br/>Result: Blocked ❌"]
+    
+    INPUT --> ANALYSIS
+    INPUT --> STORAGE
+    INPUT --> EXPORT
+    
+    ANALYSIS --> OUT1["Output:<br/>EMAIL_01<br/>[SSN]<br/>IP_ADDRESS_01"]
+    STORAGE --> OUT2["Output:<br/>Blocked"]
+    EXPORT --> OUT3["Output:<br/>Blocked"]
+    
+    style ANALYSIS fill:#c8e6c9
+    style STORAGE fill:#ffcdd2
+    style EXPORT fill:#ffcdd2
+    style OUT1 fill:#c8e6c9
+    style OUT2 fill:#ffcdd2
+    style OUT3 fill:#ffcdd2
+```
+
+Test with code:
 
 ```bash
 # Create test file
@@ -353,14 +450,56 @@ chmod +x run_tests.sh
 ## Expected Test Results
 
 **All tests should pass:**
+
+```mermaid
+graph TB
+    subgraph UNIT["Unit Tests (pytest)"]
+        T1["✅ test_core_service<br/>Sanitization logic<br/>Token mapping"]
+        T2["✅ test_policy_engine<br/>Context decisions<br/>Allowlist rules"]
+        T3["✅ test_detectors<br/>Regex patterns<br/>Schema traversal"]
+        T4["✅ test_storage<br/>Audit logging<br/>Token encryption"]
+    end
+    
+    subgraph REST["REST Endpoints"]
+        E1["✅ /health<br/>Status check"]
+        E2["✅ /detect<br/>Entity detection"]
+        E3["✅ /sanitize<br/>Main feature"]
+        E4["✅ /audit/<id><br/>History retrieval"]
+        E5["✅ /reidentify<br/>Auth token reversal"]
+        E6["✅ /mcp/tools/<br/>Agent bridge"]
+    end
+    
+    subgraph CLI_TEST["CLI Testing"]
+        C1["✅ txt files<br/>Plain text sanitization"]
+        C2["✅ json files<br/>Nested object sanitization"]
+        C3["✅ jsonl files<br/>Batch processing"]
+    end
+    
+    subgraph DEPLOY["Deployment"]
+        D1["✅ Docker build<br/>Image compilation"]
+        D2["✅ Service startup<br/>Container orchestration"]
+        D3["✅ Redis optional<br/>Cache layer works"]
+    end
+    
+    UNIT --> SUMMARY
+    REST --> SUMMARY
+    CLI_TEST --> SUMMARY
+    DEPLOY --> SUMMARY
+    SUMMARY["🎉 All Tests Pass<br/>Repository ready<br/>for PR submission"]
+    
+    style SUMMARY fill:#c8e6c9
+    style UNIT fill:#fff9c4
+    style REST fill:#fff9c4
+    style CLI_TEST fill:#fff9c4
+    style DEPLOY fill:#fff9c4
+```
+
 - ✅ 8 unit/integration tests pass
 - ✅ API health endpoint returns `{"status":"ok","service":"PII-Safe"}`
 - ✅ Sanitization returns tokens (EMAIL_01, IP_ADDRESS_01, etc.)
 - ✅ CLI processes files correctly
 - ✅ Docker containers start without errors
 - ✅ Context-aware policies work (analysis allows, export blocks)
-
----
 
 ## Contributing
 
