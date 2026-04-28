@@ -82,6 +82,30 @@ curl -X POST http://localhost:8000/mcp/tools/sanitize_pii \
 	-d '{"content":"User bob@example.com from 203.0.113.9","operation":"analysis","incident_id":"inc-42"}'
 ```
 
+## Testing
+
+**For maintainers & contributors**: See [TESTING.md](TESTING.md) for comprehensive testing guide.
+
+**Quick validation** (5 minutes):
+
+```bash
+pip install -r requirements-dev.txt && pip install -e .
+pytest -q
+python -m uvicorn src.pii_safe.api.main:app &
+curl -X POST http://localhost:8000/sanitize \
+  -H "Content-Type: application/json" \
+  -d '{"content":"Email: alice@example.com","operation_context":"analysis"}'
+```
+
+Covers:
+- Unit & integration tests (8 tests)
+- API endpoint validation
+- CLI batch processing
+- Policy context verification (analysis/export/storage)
+- Docker deployment
+- Optional Presidio integration
+- LangChain runnable integration
+
 ## CLI Batch Sanitization
 
 Sanitize JSONL dataset:
