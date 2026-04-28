@@ -1,0 +1,40 @@
+version: "1.0"
+
+contexts:
+  analysis:
+    default: allow
+    rules:
+      EMAIL: pseudonymize
+      PHONE: pseudonymize
+      IP_ADDRESS: pseudonymize
+      PERSON: pseudonymize
+      USERNAME: pseudonymize
+      CUSTOMER_ID: pseudonymize
+      CREDIT_CARD: redact
+      SSN: redact
+  export:
+    default: redact
+    rules:
+      EMAIL: block
+      PHONE: block
+      IP_ADDRESS: block
+      PERSON: redact
+      USERNAME: redact
+      CUSTOMER_ID: redact
+      CREDIT_CARD: block
+      SSN: block
+  storage:
+    default: redact
+    rules:
+      EMAIL: pseudonymize
+      PHONE: pseudonymize
+      IP_ADDRESS: pseudonymize
+      PERSON: pseudonymize
+      USERNAME: pseudonymize
+      CUSTOMER_ID: pseudonymize
+      CREDIT_CARD: block
+      SSN: block
+
+allowlists:
+  - field_path_regex: "^metadata\\.tenant_id$"
+    entity_types: [CUSTOMER_ID]
